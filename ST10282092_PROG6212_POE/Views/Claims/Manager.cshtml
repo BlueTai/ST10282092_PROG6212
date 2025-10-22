@@ -1,34 +1,58 @@
-﻿@model List<Claim>
+﻿@model ST10282092_PROG6212_POE.Models.ManagerViewModel
 @{
     ViewData["Title"] = "Manager Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
-<div class="container-card w-full max-w-5xl mx-4 my-8 p-8">
-    <h2 class="text-2xl font-bold mb-4">Claims Awaiting Approval</h2>
+<h2 class="text-2xl font-bold mb-4 text-gray-800">Claims for Approval</h2>
+<div class="overflow-x-auto">
     <table class="min-w-full divide-y divide-gray-200">
-        <thead>
-        <tr>
-            <th>Claim ID</th>
-            <th>Title</th>
-            <th>Lecturer</th>
-            <th>Date Submitted</th>
-            <th>Actions</th>
-        </tr>
-        </thead>
-        <tbody>
-        @foreach (var claim in Model)
-        {
+        <thead class="bg-gray-50">
             <tr>
-                <td>@claim.ClaimId</td>
-                <td>@claim.Title</td>
-                <td>@claim.LecturerName</td>
-                <td>@claim.DateSubmitted.ToShortDateString()</td>
-                <td>
-                    <a asp-action="Approve" asp-route-id="@claim.ClaimId" class="btn-primary py-1 px-3 rounded-full">Approve</a>
-                    <a asp-action="Reject" asp-route-id="@claim.ClaimId" class="btn-secondary py-1 px-3 rounded-full">Reject</a>
-                </td>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Lecturer</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Title</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Document</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
             </tr>
-        }
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+            @if (Model.PendingApprovalClaims.Any())
+            {
+                @foreach (var claim in Model.PendingApprovalClaims)
+                {
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">@claim.Id</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">@claim.User.Name</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">@claim.Title</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            @if (!string.IsNullOrEmpty(claim.SupportingDocumentPath))
+                            {
+                                <a href="~/uploads/@claim.SupportingDocumentPath" target="_blank" class="text-indigo-600 hover:text-indigo-900">View Document</a>
+                            }
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                            <form asp-action="ApproveClaim" method="post" class="inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@claim.Id" />
+                                <input type="hidden" name="userId" value="@Model.CurrentUser.Id" />
+                                <button type="submit" class="btn-success py-1 px-3 rounded-full text-xs">Approve</button>
+                            </form>
+                            <form asp-action="RejectClaim" method="post" class="inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@claim.Id" />
+                                <input type="hidden" name="userId" value="@Model.CurrentUser.Id" />
+                                <input type="hidden" name="fromAction" value="Manager" />
+                                <button type="submit" class="btn-danger py-1 px-3 rounded-full text-xs">Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr><td colspan="5" class="text-center py-4">No claims awaiting approval.</td></tr>
+            }
         </tbody>
     </table>
-</div> 
+</div>

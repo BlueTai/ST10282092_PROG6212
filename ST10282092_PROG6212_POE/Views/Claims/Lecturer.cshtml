@@ -1,49 +1,82 @@
-﻿@model List<Claim>
+﻿@model ST10282092_PROG6212_POE.Models.LecturerViewModel
 @{
     ViewData["Title"] = "Lecturer Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
-<div class="container-card w-full max-w-5xl mx-4 my-8 p-8">
-    <h2 class="text-2xl font-bold mb-4">Submit New Claim</h2>
+<h2 class="text-2xl font-bold mb-4 text-gray-800">Submit New Claim</h2>
+<form asp-action="SubmitClaim" method="post" enctype="multipart/form-data" id="claim-form" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="NewClaim.UserId" />
 
-    <form asp-action="SubmitClaim" method="post" class="space-y-4">
+    <!-- Column 1 -->
+    <div class="space-y-4">
         <div>
-            <label>Contract ID</label>
-            <input type="text" name="ContractId" class="form-input w-full" required />
-        </div>
-        <div>
-            <label>Claim Title</label>
-            <input type="text" name="Title" class="form-input w-full" required />
+            <label asp-for="NewClaim.HoursWorked" class="block text-sm font-medium text-gray-700">Hours Worked</label>
+            <input asp-for="NewClaim.HoursWorked" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            <span asp-validation-for="NewClaim.HoursWorked" class="text-red-500 text-sm"></span>
         </div>
         <div>
-            <label>Amount ($)</label>
-            <input type="number" name="Amount" class="form-input w-full" required />
+            <label asp-for="NewClaim.HourlyRate" class="block text-sm font-medium text-gray-700">Hourly Rate ($)</label>
+            <input asp-for="NewClaim.HourlyRate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            <span asp-validation-for="NewClaim.HourlyRate" class="text-red-500 text-sm"></span>
         </div>
-        <div class="flex justify-end">
-            <button type="submit" class="btn-primary py-2 px-4 rounded-full">Submit Claim</button>
+        <div>
+            <label asp-for="NewClaim.Title" class="block text-sm font-medium text-gray-700">Claim Title</label>
+            <input asp-for="NewClaim.Title" value="Monthly Hours - PROG6212" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            <span asp-validation-for="NewClaim.Title" class="text-red-500 text-sm"></span>
         </div>
-    </form>
+    </div>
+    <!-- Column 2 -->
+    <div class="space-y-4">
+        <div>
+            <label asp-for="NewClaim.Notes" class="block text-sm font-medium text-gray-700">Additional Notes</label>
+            <textarea asp-for="NewClaim.Notes" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"></textarea>
+        </div>
+        <div>
+            <label for="supportingDocument" class="block text-sm font-medium text-gray-700">Supporting Document</label>
+            <input type="file" name="supportingDocument" id="supportingDocument" class="mt-1 block w-full text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100">
+            <div class="text-red-500 text-sm">@Html.ValidationMessage("SupportingDocument")</div>
+        </div>
+    </div>
 
-    <h2 class="text-2xl font-bold mt-8 mb-4">My Claim History</h2>
+    <!-- Submit Button -->
+    <div class="md:col-span-2 flex justify-end">
+        <button type="submit" class="btn-primary py-2 px-6 rounded-full font-semibold shadow-md">Submit Claim</button>
+    </div>
+</form>
+
+<h2 class="text-2xl font-bold mt-12 mb-4 text-gray-800">My Claim History</h2>
+<div id="lecturer-claims-history" class="overflow-x-auto">
     <table class="min-w-full divide-y divide-gray-200">
-        <thead>
-        <tr>
-            <th>Claim ID</th>
-            <th>Title</th>
-            <th>Date Submitted</th>
-            <th>Status</th>
-        </tr>
-        </thead>
-        <tbody>
-        @foreach (var claim in Model)
-        {
+        <thead class="bg-gray-50">
             <tr>
-                <td>@claim.ClaimId</td>
-                <td>@claim.Title</td>
-                <td>@claim.DateSubmitted.ToShortDateString()</td>
-                <td>@claim.Status</td>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Title</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hours</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Rate</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
             </tr>
-        }
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+            @foreach (var claim in Model.ClaimHistory)
+            {
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">@claim.Id</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">@claim.Title</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">@claim.HoursWorked</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">$@claim.HourlyRate</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                                     @(claim.Status == "Approved" ? "bg-green-100 text-green-800" :
+                                       claim.Status == "Verified" ? "bg-blue-100 text-blue-800" :
+                                       claim.Status == "Rejected" ? "bg-red-100 text-red-800" :
+                                       "bg-yellow-100 text-yellow-800")">
+                            @claim.Status
+                        </span>
+                    </td>
+                </tr>
+            }
         </tbody>
     </table>
-</div> 
+</div>

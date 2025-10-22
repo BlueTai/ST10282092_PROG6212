@@ -1,53 +1,118 @@
-﻿<!DOCTYPE html>
+﻿@{
+    // Safely get the list of users from ViewData
+    var users = ViewData["Users"] as List<User> ?? [];
+    
+    // Safely get the current user ID and parse it
+    int? currentUserId = null;
+    if (ViewContext.RouteData.Values.TryGetValue("userId", out var userIdObj) && int.TryParse(userIdObj?.ToString(), out int parsedId))
+    {
+        currentUserId = parsedId;
+    }
+
+    var currentUser = currentUserId.HasValue
+        ? users.FirstOrDefault(u => u.Id == currentUserId.Value)
+        : users.FirstOrDefault();
+        
+    // Safely get the current action
+    var currentAction = ViewContext.RouteData.Values["Action"]?.ToString() ?? "Index";
+}
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>@ViewData["Title"] - ST10282092_PROG6212_POE</title>
-    <script type="import"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/>
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
-    <link rel="stylesheet" href="~/ST10282092_PROG6212_POE.styles.css" asp-append-version="true"/>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Contract Monthly Claim System</title>
     
-        <script src="https://cdn.tailwindcss.com"></script>
-   
+    <!-- Link to Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container-card {
+            background-color: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .btn-primary { background-color: #4a90e2; color: white; transition: transform 0.2s; }
+        .btn-primary:hover { background-color: #357bd2; transform: translateY(-2px); }
+        .btn-success { background-color: #22c55e; color: white; }
+        .btn-success:hover { background-color: #16a34a; }
+        .btn-danger { background-color: #ef4444; color: white; }
+        .btn-danger:hover { background-color: #dc2626; }
+        .nav-link {
+            transition: transform 0.2s, color 0.2s;
+            text-decoration: none;
+        }
+        .nav-link.active {
+            color: #4a90e2;
+            border-bottom: 2px solid #4a90e2;
+        }
+        .nav-link:hover {
+            transform: translateY(-2px);
+            color: #4a90e2;
+        }
+    </style>
 </head>
-<body>
-<header>
-    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-        <div class="container-fluid">
-            <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">ST10282092_PROG6212_POE</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                    aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                <ul class="navbar-nav flex-grow-1">
-                    <li class="nav-item">
-                        <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </nav>
-</header>
-<div class="container">
-    <main role="main" class="pb-3">
-        @RenderBody()
-    </main>
-</div>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
 
-<footer class="border-top footer text-muted">
-    <div class="container">
-        &copy; 2025 - ST10282092_PROG6212_POE - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <div class="container-card w-full max-w-6xl mx-auto my-8 p-8">
+        <!-- Navigation -->
+        <nav class="flex flex-wrap justify-between items-center mb-8 border-b border-gray-200 pb-2">
+            <div class="flex flex-wrap justify-start space-x-6">
+                <a asp-controller="Claims" asp-action="Lecturer" asp-route-userId="1" class="nav-link text-gray-500 font-semibold pb-2 @(currentAction == "Lecturer" ? "active" : "")">Lecturer</a>
+                <a asp-controller="Claims" asp-action="Coordinator" asp-route-userId="3" class="nav-link text-gray-500 font-semibold pb-2 @(currentAction == "Coordinator" ? "active" : "")">Programme Coordinator</a>
+                <a asp-controller="Claims" asp-action="Manager" asp-route-userId="4" class="nav-link text-gray-500 font-semibold pb-2 @(currentAction == "Manager" ? "active" : "")">Academic Manager</a>
+            </div>
+            <div class="relative">
+                <select id="user-switcher" class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    @foreach (var user in users)
+                    {
+                        // Use a conditional attribute for 'selected'
+                        <option value="@user.Id" selected="@(currentUser?.Id == user.Id ? "selected" : null)">
+                            @user.Name (@user.Role)
+                        </option>
+                    }
+                </select>
+            </div>
+        </nav>
+
+        <main role="main">
+            @RenderBody()
+        </main>
     </div>
-</footer>
-<script src="~/lib/jquery/dist/jquery.min.js"></script>
-<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-<script src="~/js/site.js" asp-append-version="true"></script>
-@await RenderSectionAsync("Scripts", required: false)
+
+@await RenderSectionAsync("Scripts", required: false).ConfigureAwait(false)
+
+<script>
+        document.getElementById('user-switcher').addEventListener('change', function () {
+            const selectedUserId = this.value;
+            // Correctly embed the C# user list into a JavaScript array
+            const usersArray = @Html.Raw(Json.Serialize(users));
+            
+            // Now use the JavaScript 'find' method on the JavaScript array
+            const user = usersArray.find(u => u.id === selectedUserId);
+            
+            if (user) {
+                let action = 'Lecturer'; // Default role
+                if (user.role === 'Programme Coordinator') {
+                    action = 'Coordinator';
+                } else if (user.role === 'Academic Manager') {
+                    action = 'Manager';
+                }
+                
+                // Redirect to the correct action with the selected user's ID
+                window.location.href = `/Claims/${action}?userId=${selectedUserId}`;
+            }
+        });
+    </script>
 </body>
 </html>
+
