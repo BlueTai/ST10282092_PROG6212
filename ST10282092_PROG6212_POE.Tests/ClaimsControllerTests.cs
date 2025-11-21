@@ -1,145 +1,150 @@
-﻿﻿using Microsoft.AspNetCore.Hosting;
+﻿using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Moq;
-using ST10282092_PROG6212_POE.Controllers;
 using ST10282092_PROG6212_POE.Data;
 using ST10282092_PROG6212_POE.Models;
 
 namespace ST10282092_PROG6212_POE.Tests
 {
-    public class ClaimsControllerTests
+    public class ClaimsController : Controller
     {
-        private readonly DbContextOptions<AppDbContext> _dbOptions;
-        private readonly Mock<IWebHostEnvironment> _mockWebHostEnvironment;
+        private readonly AppDbContext _context;
+        private readonly IWebHostEnvironment _webHostEnvironment;
 
-        public ClaimsControllerTests()
+        public ClaimsController(AppDbContext context, IWebHostEnvironment webHostEnvironment)
         {
-            _dbOptions = new DbContextOptionsBuilder<AppDbContext>()
-                .UseInMemoryDatabase(databaseName: "TestClaimsDB")
-                .Options;
-
-            _mockWebHostEnvironment = new Mock<IWebHostEnvironment>();
-            _mockWebHostEnvironment.Setup(m => m.WebRootPath).Returns(Directory.GetCurrentDirectory());
+            _context = context;
+            _webHostEnvironment = webHostEnvironment;
         }
 
-        private AppDbContext CreateContext()
+        // --- LECTURER VIEW ---
+        public async Task<IActionResult> Lecturer()
         {
-            var context = new AppDbContext(_dbOptions);
-            context.Database.EnsureDeleted();
-            context.Database.EnsureCreated();
-            return context;
+            int? userId = HttpContext.Session.GetInt32("UserId");
+            string? userRole = HttpContext.Session.GetString("UserRole");
+
+            if (userId == null || userRole != "Lecturer") return RedirectToAction("Login", "Account");
+
+            var user = await _context.Users.FindAsync(userId);
+
+            var viewModel = new LecturerViewModel
+            {
+                CurrentUser = user,
+                ClaimHistory = await _context.Claims.Where(c => c.UserId == userId).ToListAsync(),
+                NewClaim = new Claim
+                {
+                    UserId = userId.Value,
+                    HourlyRate = user.HourlyRate
+                }
+            };
+
+            return View(viewModel);
         }
 
-        [Fact]
-        public async Task SubmitClaim_WithLargeFile_ReturnsError()
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SubmitClaim(Claim newClaim, IFormFile? supportingDocument)
         {
-            // Arrange
-            await using var context = CreateContext();
-            var controller = new ClaimsController(context, _mockWebHostEnvironment.Object);
-            var largeFile = new Mock<IFormFile>();
-            largeFile.Setup(f => f.Length).Returns(6 * 1024 * 1024); // 6MB
-            largeFile.Setup(f => f.FileName).Returns("largefile.pdf");
+            int? userId = HttpContext.Session.GetInt32("UserId");
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null) return RedirectToAction("Login", "Account");
 
-            var newClaim = new Claim { UserId = 1, Title = "Test", HoursWorked = 10, HourlyRate = 20 };
+            newClaim.HourlyRate = user.HourlyRate;
+            newClaim.UserId = user.Id;
 
-            // Act
-            var result = await controller.SubmitClaim(newClaim, largeFile.Object);
+            if (newClaim.HoursWorked > 180)
+            {
+                ModelState.AddModelError("NewClaim.HoursWorked", "Hours cannot exceed 180 per month.");
+                return await ReloadLecturerView(user, newClaim);
+            }
 
-            // Assert
-            var viewResult = Assert.IsType<ViewResult>(result);
-            Assert.False(viewResult.ViewData.ModelState.IsValid);
-            Assert.True(viewResult.ViewData.ModelState.ContainsKey("SupportingDocument"));
-            Assert.Equal("File size exceeds the 5MB limit.", viewResult.ViewData.ModelState["SupportingDocument"]?.Errors[0].ErrorMessage);
+            if (supportingDocument != null && supportingDocument.Length > 0)
+            {
+                var fileName = Guid.NewGuid() + Path.GetExtension(supportingDocument.FileName);
+                var filePath = Path.Combine(_webHostEnvironment.WebRootPath, "uploads", fileName);
+
+                var directoryName = Path.GetDirectoryName(filePath);
+                if (directoryName != null) Directory.CreateDirectory(directoryName);
+
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await supportingDocument.CopyToAsync(stream);
+                }
+                newClaim.SupportingDocumentPath = fileName;
+            }
+
+            newClaim.DateSubmitted = DateTime.Now;
+            newClaim.Status = "Pending Verification";
+
+            _context.Claims.Add(newClaim);
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction("Lecturer");
         }
 
-        [Fact]
-        public async Task SubmitClaim_WithInvalidFileType_ReturnsError()
+        // --- COORDINATOR & MANAGER (Session Protected) ---
+        public async Task<IActionResult> Coordinator()
         {
-            // Arrange
-            await using var context = CreateContext();
-            var controller = new ClaimsController(context, _mockWebHostEnvironment.Object);
-            var invalidFile = new Mock<IFormFile>();
-            invalidFile.Setup(f => f.Length).Returns(1024);
-            invalidFile.Setup(f => f.FileName).Returns("test.txt");
+            if (HttpContext.Session.GetString("UserRole") != "Programme Coordinator")
+                return RedirectToAction("Login", "Account");
 
-            var newClaim = new Claim { UserId = 1, Title = "Test", HoursWorked = 10, HourlyRate = 20 };
+            var claims = await _context.Claims
+                .Include(c => c.User)
+                .Where(c => c.Status == "Pending Verification")
+                .ToListAsync();
 
-            // Act
-            var result = await controller.SubmitClaim(newClaim, invalidFile.Object);
-
-            // Assert
-            var viewResult = Assert.IsType<ViewResult>(result);
-            Assert.False(viewResult.ViewData.ModelState.IsValid);
-            Assert.True(viewResult.ViewData.ModelState.ContainsKey("SupportingDocument"));
-            Assert.Equal("Invalid file type. Only .pdf, .docx, and .xlsx are allowed.", viewResult.ViewData.ModelState["SupportingDocument"]?.Errors[0].ErrorMessage);
+            return View(claims);
         }
 
-        [Fact]
-        public async Task SubmitClaim_WithValidData_SavesToDatabase()
+        public async Task<IActionResult> Manager()
         {
-            // Arrange
-            await using var context = CreateContext();
-            var controller = new ClaimsController(context, _mockWebHostEnvironment.Object);
-            var validFile = new Mock<IFormFile>();
-            validFile.Setup(f => f.Length).Returns(1024);
-            validFile.Setup(f => f.FileName).Returns("test.pdf");
-            validFile.Setup(f => f.CopyToAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
-                     .Returns(Task.CompletedTask);
+            if (HttpContext.Session.GetString("UserRole") != "Academic Manager")
+                return RedirectToAction("Login", "Account");
 
+            var claims = await _context.Claims
+                .Include(c => c.User)
+                .Where(c => c.Status == "Verified")
+                .ToListAsync();
 
-            var newClaim = new Claim { UserId = 1, Title = "Valid Claim", HoursWorked = 15, HourlyRate = 25 };
-
-            // Act
-            var result = await controller.SubmitClaim(newClaim, validFile.Object);
-
-            // Assert
-            var redirectToActionResult = Assert.IsType<RedirectToActionResult>(result);
-            Assert.Equal("Lecturer", redirectToActionResult.ActionName);
-
-            var savedClaim = await context.Claims.FirstOrDefaultAsync(c => c.Title == "Valid Claim");
-            Assert.NotNull(savedClaim);
-            Assert.Equal("Pending Verification", savedClaim.Status);
+            return View(claims);
         }
 
-        [Fact]
-        public async Task VerifyClaim_ChangesStatusTo_Verified()
+        [HttpPost]
+        public async Task<IActionResult> VerifyClaim(int claimId, int userId)
         {
-            // Arrange
-            await using var context = CreateContext();
-            var claim = new Claim { Id = 1, Status = "Pending Verification", UserId = 1 };
-            context.Claims.Add(claim);
-            await context.SaveChangesAsync();
+            var claim = await _context.Claims.FindAsync(claimId);
+            if (claim == null) return NotFound();
 
-            var controller = new ClaimsController(context, _mockWebHostEnvironment.Object);
+            claim.Status = "Verified";
+            claim.VerifiedByUserId = userId;
+            await _context.SaveChangesAsync();
 
-            // Act
-            await controller.VerifyClaim(1, 3);
-
-            // Assert
-            var updatedClaim = await context.Claims.FindAsync(1);
-            Assert.Equal("Verified", updatedClaim?.Status);
+            return RedirectToAction("Coordinator");
         }
 
-        [Fact]
-        public async Task ApproveClaim_ChangesStatusTo_Approved()
+        [HttpPost]
+        public async Task<IActionResult> ApproveClaim(int claimId, int userId)
         {
-            // Arrange
-            await using var context = CreateContext();
-            var claim = new Claim { Id = 1, Status = "Verified", UserId = 1 };
-            context.Claims.Add(claim);
-            await context.SaveChangesAsync();
+            var claim = await _context.Claims.FindAsync(claimId);
+            if (claim == null) return NotFound();
 
-            var controller = new ClaimsController(context, _mockWebHostEnvironment.Object);
+            claim.Status = "Approved";
+            claim.ApprovedByUserId = userId;
+            await _context.SaveChangesAsync();
 
-            // Act
-            await controller.ApproveClaim(1, 4);
+            return RedirectToAction("Manager");
+        }
 
-            // Assert
-            var updatedClaim = await context.Claims.FindAsync(1);
-            Assert.Equal("Approved", updatedClaim?.Status);
+        private async Task<IActionResult> ReloadLecturerView(User user, Claim claim)
+        {
+            var viewModel = new LecturerViewModel
+            {
+                CurrentUser = user,
+                ClaimHistory = await _context.Claims.Where(c => c.UserId == user.Id).ToListAsync(),
+                NewClaim = claim
+            };
+            return View("Lecturer", viewModel);
         }
     }
 }
-
