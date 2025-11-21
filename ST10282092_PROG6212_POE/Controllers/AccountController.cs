@@ -1,10 +1,18 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using ST10282092_PROG6212_POE.Data;
+using ST10282092_PROG6212_POE.Models;
 
 namespace ST10282092_PROG6212_POE.Controllers
 {
-    public class AccountController(AppDbContext context) : Controller
+    public class AccountController : Controller
     {
+        private readonly AppDbContext _context;
+
+        public AccountController(AppDbContext context)
+        {
+            _context = context;
+        }
+
         [HttpGet]
         public IActionResult Login()
         {
@@ -14,22 +22,20 @@ namespace ST10282092_PROG6212_POE.Controllers
         [HttpPost]
         public IActionResult Login(string email, string password)
         {
-            var user = context.Users.FirstOrDefault(u => u.Email == email && u.Password == password);
+            var user = _context.Users.FirstOrDefault(u => u.Email == email && u.Password == password);
 
             if (user != null)
             {
-                // Set Session Variables
                 HttpContext.Session.SetInt32("UserId", user.Id);
-                HttpContext.Session.SetString("UserRole", user.Role!);
-                HttpContext.Session.SetString("UserName", user.Name!);
+                HttpContext.Session.SetString("UserRole", user.Role ?? string.Empty);
+                HttpContext.Session.SetString("UserName", user.Name ?? string.Empty);
 
-                // Redirect based on Role
                 return user.Role switch
                 {
-                    "HR" => RedirectToAction("Dashboard", "Hr"),
-                    "Lecturer" => RedirectToAction("Lecturer", "Claims"),
-                    "Programme Coordinator" => RedirectToAction("Coordinator", "Claims"),
-                    "Academic Manager" => RedirectToAction("Manager", "Claims"),
+                    Roles.Hr => RedirectToAction("Dashboard", "Hr"),
+                    Roles.Lecturer => RedirectToAction("Lecturer", "Claims"),
+                    Roles.ProgrammeCoordinator => RedirectToAction("Coordinator", "Claims"),
+                    Roles.AcademicManager => RedirectToAction("Manager", "Claims"),
                     _ => RedirectToAction("Login")
                 };
             }

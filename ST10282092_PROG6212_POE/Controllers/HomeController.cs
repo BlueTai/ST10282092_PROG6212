@@ -8,13 +8,18 @@ namespace ST10282092_PROG6212_POE.Controllers
     {
         public IActionResult Index()
         {
-            return RedirectToAction("Lecturer", "Claims");
+            return RedirectToAction("Login", "Account");
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        }
+
+        public IActionResult Privacy()
+        {
+            throw new NotImplementedException();
         }
     }
 }

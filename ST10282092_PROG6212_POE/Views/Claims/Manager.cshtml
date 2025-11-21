@@ -4,7 +4,7 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
-<h2 class="text-2xl font-bold mb-4 text-gray-800">Claims for Approval</h2>
+<h2 class="text-2xl font-bold mb-4 text-gray-800">Verified Claims (Approve or Reject)</h2>
 <div class="overflow-x-auto">
     <table class="min-w-full divide-y divide-gray-200">
         <thead class="bg-gray-50">
@@ -12,37 +12,32 @@
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Lecturer</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Title</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Document</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hours</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Rate</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
             </tr>
         </thead>
         <tbody class="bg-white divide-y divide-gray-200">
-            @if (Model.PendingApprovalClaims.Any())
+            @if (Model.VerifiedClaims.Any())
             {
-                @foreach (var claim in Model.PendingApprovalClaims)
+                @foreach (var claim in Model.VerifiedClaims)
                 {
                     <tr>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">@claim.Id</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">@claim.ClaimId</td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">@claim.User.Name</td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">@claim.Title</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            @if (!string.IsNullOrEmpty(claim.SupportingDocumentPath))
-                            {
-                                <a href="~/uploads/@claim.SupportingDocumentPath" target="_blank" class="text-indigo-600 hover:text-indigo-900">View Document</a>
-                            }
-                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">@claim.HoursWorked</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">R @claim.HourlyRate</td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                             <form asp-action="ApproveClaim" method="post" class="inline">
                                 @Html.AntiForgeryToken()
-                                <input type="hidden" name="id" value="@claim.Id" />
-                                <input type="hidden" name="userId" value="@Model.CurrentUser.Id" />
+                                <input type="hidden" name="id" value="@claim.ClaimId" />
                                 <button type="submit" class="btn-success py-1 px-3 rounded-full text-xs">Approve</button>
                             </form>
                             <form asp-action="RejectClaim" method="post" class="inline">
                                 @Html.AntiForgeryToken()
-                                <input type="hidden" name="id" value="@claim.Id" />
-                                <input type="hidden" name="userId" value="@Model.CurrentUser.Id" />
-                                <input type="hidden" name="fromAction" value="Manager" />
+                                <input type="hidden" name="id" value="@claim.ClaimId" />
+                                <input type="hidden" name="from" value="Manager" />
                                 <button type="submit" class="btn-danger py-1 px-3 rounded-full text-xs">Reject</button>
                             </form>
                         </td>
@@ -51,8 +46,9 @@
             }
             else
             {
-                <tr><td colspan="5" class="text-center py-4">No claims awaiting approval.</td></tr>
+                <tr><td colspan="6" class="text-center py-4">No verified claims awaiting approval.</td></tr>
             }
         </tbody>
     </table>
 </div>
+
