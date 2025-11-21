@@ -117,7 +117,7 @@ namespace ST10282092_PROG6212_POE.Tests
             if (claim == null) return NotFound();
 
             claim.Status = "Verified";
-            claim.UserId = userId;
+            claim.VerifiedByUserId = userId;
             await _context.SaveChangesAsync();
 
             return RedirectToAction("Coordinator");
@@ -130,7 +130,7 @@ namespace ST10282092_PROG6212_POE.Tests
             if (claim == null) return NotFound();
 
             claim.Status = "Approved";
-            claim.UserId = userId;
+            claim.ApprovedByUserId = userId;
             await _context.SaveChangesAsync();
 
             return RedirectToAction("Manager");
