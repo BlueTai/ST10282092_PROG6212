@@ -4,7 +4,7 @@
     {
         public Claim NewClaim { get; set; } = new();
         public IEnumerable<Claim> ClaimHistory { get; set; } = new List<Claim>();
-        public User CurrentUser { get; set; } = null!;
+        public User? CurrentUser { get; set; } = null!;
     }
 }
 

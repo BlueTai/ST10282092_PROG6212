@@ -3,13 +3,8 @@ using ST10282092_PROG6212_POE.Models;
 
 namespace ST10282092_PROG6212_POE.Data
 {
-    public class AppDbContext : DbContext
+    public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
     {
-        public AppDbContext(DbContextOptions<AppDbContext> options) 
-            : base(options)
-        {
-        }
-
         public DbSet<Claim> Claims { get; set; }
         public DbSet<User> Users { get; set; }
 

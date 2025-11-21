@@ -1,19 +1,9 @@
-﻿@{
-    // Safely get the list of users from ViewData
-    var users = ViewData["Users"] as List<User> ?? [];
-    
-    // Safely get the current user ID and parse it
-    int? currentUserId = null;
-    if (ViewContext.RouteData.Values.TryGetValue("userId", out var userIdObj) && int.TryParse(userIdObj?.ToString(), out int parsedId))
-    {
-        currentUserId = parsedId;
-    }
+﻿@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
 
-    var currentUser = currentUserId.HasValue
-        ? users.FirstOrDefault(u => u.Id == currentUserId.Value)
-        : users.FirstOrDefault();
-        
-    // Safely get the current action
+@{
+    var userName = HttpContextAccessor.HttpContext.Session.GetString("UserName");
+    var userRole = HttpContextAccessor.HttpContext.Session.GetString("UserRole");
     var currentAction = ViewContext.RouteData.Values["Action"]?.ToString() ?? "Index";
 }
 
@@ -67,20 +57,34 @@
         <!-- Navigation -->
         <nav class="flex flex-wrap justify-between items-center mb-8 border-b border-gray-200 pb-2">
             <div class="flex flex-wrap justify-start space-x-6">
-                <a asp-controller="Claims" asp-action="Lecturer" asp-route-userId="1" class="nav-link text-gray-500 font-semibold pb-2 @(currentAction == "Lecturer" ? "active" : "")">Lecturer</a>
-                <a asp-controller="Claims" asp-action="Coordinator" asp-route-userId="3" class="nav-link text-gray-500 font-semibold pb-2 @(currentAction == "Coordinator" ? "active" : "")">Programme Coordinator</a>
-                <a asp-controller="Claims" asp-action="Manager" asp-route-userId="4" class="nav-link text-gray-500 font-semibold pb-2 @(currentAction == "Manager" ? "active" : "")">Academic Manager</a>
+                @if (!string.IsNullOrEmpty(userName))
+                {
+                    if (userRole == "Lecturer")
+                    {
+                        <a asp-controller="Claims" asp-action="Lecturer" class="nav-link text-gray-500 font-semibold pb-2 @(currentAction == "Lecturer" ? "active" : "")">My Claims</a>
+                    }
+                    else if (userRole == "Programme Coordinator")
+                    {
+                        <a asp-controller="Claims" asp-action="Coordinator" class="nav-link text-gray-500 font-semibold pb-2 @(currentAction == "Coordinator" ? "active" : "")">Coordinator Dashboard</a>
+                    }
+                    else if (userRole == "Academic Manager")
+                    {
+                        <a asp-controller="Claims" asp-action="Manager" class="nav-link text-gray-500 font-semibold pb-2 @(currentAction == "Manager" ? "active" : "")">Manager Dashboard</a>
+                    }
+                     else if (userRole == "HR")
+                    {
+                        <a asp-controller="Hr" asp-action="Dashboard" class="nav-link text-gray-500 font-semibold pb-2 @(currentAction == "Dashboard" ? "active" : "")">HR Dashboard</a>
+                    }
+                }
             </div>
             <div class="relative">
-                <select id="user-switcher" class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    @foreach (var user in users)
-                    {
-                        // Use a conditional attribute for 'selected'
-                        <option value="@user.Id" selected="@(currentUser?.Id == user.Id ? "selected" : null)">
-                            @user.Name (@user.Role)
-                        </option>
-                    }
-                </select>
+                @if (!string.IsNullOrEmpty(userName))
+                {
+                    <div class="flex items-center space-x-4">
+                        <span class="text-gray-700">Welcome, @userName (@userRole)</span>
+                        <a asp-controller="Account" asp-action="Logout" class="btn btn-danger">Logout</a>
+                    </div>
+                }
             </div>
         </nav>
 
@@ -92,27 +96,7 @@
 @await RenderSectionAsync("Scripts", required: false).ConfigureAwait(false)
 
 <script>
-        document.getElementById('user-switcher').addEventListener('change', function () {
-            const selectedUserId = this.value;
-            // Correctly embed the C# user list into a JavaScript array
-            const usersArray = @Html.Raw(Json.Serialize(users));
-            
-            // Now use the JavaScript 'find' method on the JavaScript array
-            const user = usersArray.find(u => u.id === selectedUserId);
-            
-            if (user) {
-                let action = 'Lecturer'; // Default role
-                if (user.role === 'Programme Coordinator') {
-                    action = 'Coordinator';
-                } else if (user.role === 'Academic Manager') {
-                    action = 'Manager';
-                }
-                
-                // Redirect to the correct action with the selected user's ID
-                window.location.href = `/Claims/${action}?userId=${selectedUserId}`;
-            }
-        });
-    </script>
+    // Any page-specific scripts can go here.
+</script>
 </body>
 </html>
-

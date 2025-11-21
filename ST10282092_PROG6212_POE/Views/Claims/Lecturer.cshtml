@@ -13,13 +13,17 @@
     <div class="space-y-4">
         <div>
             <label asp-for="NewClaim.HoursWorked" class="block text-sm font-medium text-gray-700">Hours Worked</label>
-            <input asp-for="NewClaim.HoursWorked" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            <input asp-for="NewClaim.HoursWorked" id="hoursWorked" type="number" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" oninput="calculateTotal()">
             <span asp-validation-for="NewClaim.HoursWorked" class="text-red-500 text-sm"></span>
         </div>
         <div>
             <label asp-for="NewClaim.HourlyRate" class="block text-sm font-medium text-gray-700">Hourly Rate ($)</label>
-            <input asp-for="NewClaim.HourlyRate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            <input asp-for="NewClaim.HourlyRate" id="hourlyRate" readonly class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-gray-100">
             <span asp-validation-for="NewClaim.HourlyRate" class="text-red-500 text-sm"></span>
+        </div>
+        <div>
+            <label for="totalAmount" class="block text-sm font-medium text-gray-700">Total Amount</label>
+            <input type="text" id="totalAmount" readonly class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-gray-100">
         </div>
         <div>
             <label asp-for="NewClaim.Title" class="block text-sm font-medium text-gray-700">Claim Title</label>
@@ -80,3 +84,22 @@
         </tbody>
     </table>
 </div>
+
+@section Scripts {
+    <script>
+        function calculateTotal() {
+            // 1. Get the values
+            var hours = document.getElementById('hoursWorked').value;
+            var rate = document.getElementById('hourlyRate').value; // This field is readonly
+
+            // 2. Calculate
+            var total = hours * rate;
+
+            // 3. Display the result
+            document.getElementById('totalAmount').value = "R " + total.toFixed(2);
+        }
+
+        // Run calculation on page load as well
+        window.onload = calculateTotal;
+    </script>
+}
