@@ -6,7 +6,7 @@
         public string Title { get; set; } = string.Empty;
         public int HoursWorked { get; set; }
         public decimal HourlyRate { get; set; }
-        public string Notes { get; set; } = string.Empty;
+        public string? Notes { get; set; } = string.Empty;
         public string? SupportingDocumentPath { get; set; }
         public DateTime DateSubmitted { get; set; }
         public string Status { get; set; } = string.Empty;  // e.g., "Pending Verification", "Verified", "Approved", "Rejected"

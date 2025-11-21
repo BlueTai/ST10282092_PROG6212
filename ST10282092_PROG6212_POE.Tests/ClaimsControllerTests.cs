@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Hosting;
+﻿using System.Diagnostics;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +29,7 @@ namespace ST10282092_PROG6212_POE.Tests
 
             var user = await _context.Users.FindAsync(userId);
 
+            Debug.Assert(user != null, nameof(user) + " != null");
             var viewModel = new LecturerViewModel
             {
                 CurrentUser = user,
@@ -117,7 +119,7 @@ namespace ST10282092_PROG6212_POE.Tests
             if (claim == null) return NotFound();
 
             claim.Status = "Verified";
-            claim.VerifiedByUserId = userId;
+            claim.Id = userId;
             await _context.SaveChangesAsync();
 
             return RedirectToAction("Coordinator");
@@ -130,7 +132,7 @@ namespace ST10282092_PROG6212_POE.Tests
             if (claim == null) return NotFound();
 
             claim.Status = "Approved";
-            claim.ApprovedByUserId = userId;
+            claim.Id = userId;
             await _context.SaveChangesAsync();
 
             return RedirectToAction("Manager");

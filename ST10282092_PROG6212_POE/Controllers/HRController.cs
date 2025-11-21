@@ -5,8 +5,14 @@ using System.Text;
 
 namespace ST10282092_PROG6212_POE.Controllers
 {
-    public class HrController(AppDbContext context) : Controller
+    public class HrController : Controller
     {
+        private readonly AppDbContext _context;
+
+        public HrController(AppDbContext context)
+        {
+            _context = context;
+        }
         // Check if user is HR
         private bool IsAuthorized() => HttpContext.Session.GetString("UserRole") == "HR";
 
@@ -14,8 +20,8 @@ namespace ST10282092_PROG6212_POE.Controllers
         {
             if (!IsAuthorized()) return RedirectToAction("Login", "Account");
 
-            var users = context.Users.ToList();
-            return View(users);
+            var users = _context.Users.ToList();
+            return View("Dashboard", users);
         }
 
         // Create New User (Lecturer, Admin, etc.)
@@ -24,8 +30,8 @@ namespace ST10282092_PROG6212_POE.Controllers
         {
             if (!IsAuthorized()) return RedirectToAction("Login", "Account");
 
-            context.Users.Add(user);
-            context.SaveChanges();
+            _context.Users.Add(user);
+            _context.SaveChanges();
             return RedirectToAction("Dashboard");
         }
 
@@ -35,7 +41,7 @@ namespace ST10282092_PROG6212_POE.Controllers
         {
             if (!IsAuthorized()) return RedirectToAction("Login", "Account");
 
-            var existingUser = context.Users.Find(user.Id);
+            var existingUser = _context.Users.Find(user.Id);
             if (existingUser == null) return RedirectToAction("Dashboard");
             existingUser.Name = user.Name;
             existingUser.Surname = user.Surname;
@@ -44,7 +50,7 @@ namespace ST10282092_PROG6212_POE.Controllers
             existingUser.Role = user.Role;
             existingUser.HourlyRate = user.HourlyRate;
 
-            context.SaveChanges();
+            _context.SaveChanges();
             return RedirectToAction("Dashboard");
         }
 
@@ -53,9 +59,9 @@ namespace ST10282092_PROG6212_POE.Controllers
         {
             if (!IsAuthorized()) return RedirectToAction("Login", "Account");
 
-            var approvedClaims = context.Claims
+            var approvedClaims = _context.Claims
                 .Where(c => c.Status == "Approved")
-                .Select(c => new 
+                .Select(c => new
                 {
                     c.User.Name,
                     c.User.Surname,

@@ -1,4 +1,5 @@
 ﻿@model List<ST10282092_PROG6212_POE.Models.User>
+@using ST10282092_PROG6212_POE.Models
 
 @{
     ViewData["Title"] = "HR Dashboard";
@@ -30,10 +31,10 @@
             <div class="form-group">
                 <label for="role">Role</label>
                 <select name="Role" class="form-control" required>
-                    <option value="Lecturer">Lecturer</option>
-                    <option value="Programme Coordinator">Programme Coordinator</option>
-                    <option value="Academic Manager">Academic Manager</option>
-                    <option value="HR">HR</option>
+                    <option value="@Roles.Lecturer">Lecturer</option>
+                    <option value="@Roles.ProgrammeCoordinator">Programme Coordinator</option>
+                    <option value="@Roles.AcademicManager">Academic Manager</option>
+                    <option value="@Roles.Hr">HR</option>
                 </select>
             </div>
             <div class="form-group">
@@ -84,10 +85,10 @@
                                         <input type="email" name="Email" value="@user.Email" class="form-control" />
                                         <input type="password" name="Password" value="@user.Password" class="form-control" placeholder="New Password" />
                                         <select name="Role" class="form-control">
-                                            <option selected="@(user.Role == "Lecturer")" value="Lecturer">Lecturer</option>
-                                            <option selected="@(user.Role == "Programme Coordinator")" value="Programme Coordinator">Programme Coordinator</option>
-                                            <option selected="@(user.Role == "Academic Manager")" value="Academic Manager">Academic Manager</option>
-                                            <option selected="@(user.Role == "HR")" value="HR">HR</option>
+                                            <option selected="@(user.Role == Roles.Lecturer)" value="@Roles.Lecturer">Lecturer</option>
+                                            <option selected="@(user.Role == Roles.ProgrammeCoordinator)" value="@Roles.ProgrammeCoordinator">Programme Coordinator</option>
+                                            <option selected="@(user.Role == Roles.AcademicManager)" value="@Roles.AcademicManager">Academic Manager</option>
+                                            <option selected="@(user.Role == Roles.Hr)" value="@Roles.Hr">HR</option>
                                         </select>
                                         <input type="number" step="0.01" name="HourlyRate" value="@user.HourlyRate" class="form-control" />
                                     </div>
